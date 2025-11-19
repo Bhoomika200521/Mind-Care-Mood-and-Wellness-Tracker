@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MindCare — Full Mobile-style App</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ---------- Basic / Theme ---------- */
+        
+        :root {
+            --accent: #6a4cff;
+            --accent2: #7b6cff;
+            --muted: #6b7280;
+            --glass: rgba(255, 255, 255, 0.12);
+            --card-radius: 16px;
+        }
+        
+        * {
+            box-sizing: border-box;
+            font-family: Inter, system-ui, Roboto, -apple-system, Segoe UI, Arial;
+        }
+        
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+        }
+        
+        body.light {
+            background: linear-gradient(120deg, #e8f5ff, #fff6fb, #e6ffea);
+            color: #071033;
+        }
+        
+        body.dark {
+            background: linear-gradient(120deg, #071428, #081229, #061226);
+            color: #e6eef8;
+        }
+        /* animated gradient behind shapes */
+        
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background: linear-gradient(120deg, #a18cd1, #fbc2eb, #8fd3f4, #cfe8ff);
+            background-size: 400% 400%;
+            animation: bgMove 18s ease-in-out infinite;
+        }
+        
+        @keyframes bgMove {
+            0% {
+                background-position: 0% 50%
+            }
+            50% {
+                background-position: 100% 50%
+            }
+            100% {
+                background-position: 0% 50%
+            }
+        }
+        
+        .shape {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(30px);
+            opacity: .25;
+            mix-blend-mode: screen;
+            pointer-events: none
+        }
+        
+        .s1 {
+            width: 320px;
+            height: 320px;
+            left: 6%;
+            top: 6%;
+            background: radial-gradient(circle, #ffd6e0, #ff9fb2);
+            animation: float 28s infinite
+        }
+        
+        .s2 {
+            width: 240px;
+            height: 240px;
+            right: 6%;
+            top: 28%;
+            background: radial-gradient(circle, #cfe8ff, #8fd0ff);
+            animation: float 34s infinite
+        }
+        
+        .s3 {
+            width: 260px;
+            height: 260px;
+            left: 14%;
+            bottom: 6%;
+            background: radial-gradient(circle, #fff0c6, #ffd86a);
+            animation: float 30s infinite
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(0)
+            }
+            50% {
+                transform: translateY(-40px)
+            }
+            100% {
+                transform: translateY(0)
+            }
+        }
+        /* ---------- App shell (mobile-app style centered) ---------- */
+        
+        .appWrap {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px 12px 80px
+        }
+        
+        .app {
+            width: 380px;
+            max-width: 94vw;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.82));
+            border-radius: 20px;
+            padding: 14px;
+            box-shadow: 0 20px 60px rgba(8, 12, 30, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            overflow: hidden
+        }
+        
+        body.dark .app {
+            background: linear-gradient(180deg, rgba(10, 14, 22, 0.6), rgba(6, 10, 18, 0.6));
+            border: 1px solid rgba(255, 255, 255, 0.04)
+        }
+        /* top header */
+        
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px
+        }
+        
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+        
+        .logo {
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 900;
+            box-shadow: 0 8px 30px rgba(106, 76, 255, 0.12)
+        }
+        
+        .title {
+            font-weight: 800;
+            font-size: 16px
+        }
+        
+        .controls {
+            display: flex;
+            gap: 8px;
+            align-items: center
+        }
+        /* side menu (slide-in) */
+        
+        .hamb {
+            background: transparent;
+            border: none;
+            font-weight: 900;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px
+        }
+        
+        .sideDrawer {
+            position: fixed;
+            left: 10px;
+            top: 14px;
+            background: transparent;
+            z-index: 40
+        }
+        
+        .drawerPanel {
+            position: fixed;
+            left: 8px;
+            top: 72px;
+            width: 72px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border-radius: 14px;
+            padding: 8px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+            backdrop-filter: blur(6px)
+        }
+        
+        body.dark .drawerPanel {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01))
+        }
+        /* viewport slider */
+        
+        .viewport {
+            height: 76vh;
+            overflow: hidden;
+            border-radius: 12px;
+            margin-top: 10px
+        }
+        
+        .slider {
+            display: flex;
+            transition: transform .5s cubic-bezier(.2, .9, .2, 1);
+            height: 100%
+        }
+        
+        .page {
+            min-width: 100%;
+            padding: 14px;
+            overflow: auto
+        }
+        /* cards */
+        
+        .card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.86));
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(8, 12, 30, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.6)
+        }
+        
+        body.dark .card {
+            background: linear-gradient(180deg, rgba(8, 12, 20, 0.6), rgba(8, 12, 20, 0.45));
+            border: 1px solid rgba(255, 255, 255, 0.04)
+        }
+        /* compact inputs & buttons */
+        
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+        
+        .col {
+            flex: 1;
+            min-width: 100px
+        }
+        
+        .input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            outline: none
+        }
+        
+        .btn {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer
+        }
+        
+        .btn.secondary {
+            background: #f59e0b
+        }
+        
+        .small {
+            font-size: 13px;
+            color: var(--muted)
+        }
+        /* KPI tiles */
+        
+        .kpiRow {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px
+        }
+        
+        .tile {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.95);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.6)
+        }
+        
+        body.dark .tile {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04)
+        }
+        /* mood result */
+        
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: 800;
+            text-align: center;
+            display: none
+        }
+        
+        .result.low {
+            background: #e6ffed;
+            border-left: 6px solid #27ae60
+        }
+        
+        .result.med {
+            background: #fff8e6;
+            border-left: 6px solid #f59e0b
+        }
+        
+        .result.high {
+            background: #ffe6e6;
+            border-left: 6px solid #ef4444
+        }
+        
+        .result.very {
+            background: #ffcccc;
+            border-left: 6px solid #b20000
+        }
+        /* calendar */
+        
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 10px
+        }
+        
+        .weekday {
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            color: #fff;
+            padding: 8px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 800
+        }
+        
+        .calendarGrid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-top: 8px
+        }
+        
+        .dayCard {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px;
+            border-radius: 8px;
+            min-height: 72px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 26px rgba(8, 12, 30, 0.06);
+            position: relative
+        }
+        
+        body.dark .dayCard {
+            background: rgba(255, 255, 255, 0.03)
+        }
+        /* inline edit icons */
+        
+        .editIcon {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-weight: 800
+        }
+        /* bottom nav */
+        
+        .bottomNav {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            padding: 12px;
+            align-items: center;
+            margin-top: 8px
+        }
+        /* profile */
+        
+        .profileRow {
+            display: flex;
+            gap: 12px;
+            align-items: center
+        }
+        
+        .avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 12px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900
+        }
+        /* responsive */
+        
+        @media(max-width:420px) {
+            .app {
+                width: 96vw
+            }
+            .logo {
+                width: 48px;
+                height: 48px
+            }
+        }
+    </style>
+</head>
+
+<body class="light">
+
+    <!-- animated background and shapes -->
+    <div class="bg"></div>
+    <div class="shape s1"></div>
+    <div class="shape s2"></div>
+    <div class="shape s3"></div>
+
+    <!-- Side drawer (icons only) -->
+    <div class="sideDrawer" aria-hidden="true">
+        <div class="drawerPanel" id="drawerPanel">
+            <button class="hamb" title="Menu" id="menuToggle">≡</button>
+            <button class="hamb navBtn" data-target="page-home" title="Home">🏠</button>
+            <button class="hamb navBtn" data-target="page-mood" title="Mood">😊</button>
+            <button class="hamb navBtn" data-target="page-study" title="Study">📚</button>
+            <button class="hamb navBtn" data-target="page-history" title="History">📅</button>
+            <button class="hamb navBtn" data-target="page-insights" title="Insights">📊</button>
+            <button class="hamb navBtn" data-target="page-profile" title="Profile">👤</button>
+        </div>
+    </div>
+
+    <!-- Main app -->
+    <div class="appWrap">
+        <div class="app" role="application" aria-label="MindCare App">
+            <!-- header -->
+            <div class="header">
+                <div class="brand">
+                    <div class="logo">MC</div>
+                    <div>
+                        <div class="title">MindCare</div>
+                        <div class="small">Mood • Wellness • Study</div>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <div id="userInfoSmall" class="small">Not logged</div>
+                    <button id="themeToggle" title="Toggle theme">🌗</button>
+                    <button id="notifBtn" title="Toggle reminders">🔔</button>
+                </div>
+            </div>
+
+            <!-- viewport -->
+            <div class="viewport">
+                <div class="slider" id="slider">
+                    <!-- HOME -->
+                    <section class="page" id="page-home">
+                        <div class="card">
+                            <div style="display:flex;justify-content:space-between;align-items:center">
+                                <div><strong>Dashboard</strong>
+                                    <div class="small">Overview</div>
+                                </div>
+                                <div class="small">Today: <span id="todayDate"></span></div>
+                            </div>
+
+                            <div class="kpiRow">
+                                <div class="tile">
+                                    <div class="small">Today's Mood</div>
+                                    <div id="todayMood" style="font-weight:900">—</div>
+                                </div>
+                                <div class="tile">
+                                    <div class="small">Stress</div>
+                                    <div id="todayStress" style="font-weight:900">—</div>
+                                </div>
+                            </div>
+
+                            <div class="kpiRow" style="margin-top:10px">
+                                <div class="tile">
+                                    <div class="small">Water Intake</div>
+                                    <div style="display:flex;align-items:center;gap:8px;justify-content:center">
+                                        <strong id="waterAmount">0</strong>
+                                        <button class="btn" id="addWater">+ Glass</button>
+                                    </div>
+                                </div>
+                                <div class="tile">
+                                    <div class="small">Week Avg</div>
+                                    <div id="weekAvg" style="font-weight:900">—</div>
+                                </div>
+                            </div>
+
+                            <div style="margin-top:12px">
+                                <canvas id="homeTrend" height="120"></canvas>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- MOOD PREDICTOR -->
+                    <section class="page" id="page-mood">
+                        <div class="card">
+                            <strong>Mood Predictor & Tools</strong>
+                            <div class="small" style="margin-top:6px">Fill details and analyze — results colored.</div>
+
+                            <div class="row" style="margin-top:10px">
+                                <div class="col">
+                                    <label class="small">Sleep (hrs)</label>
+                                    <input id="sleep" class="input" type="number" min="0" max="24" value="7">
+                                </div>
+                                <div class="col">
+                                    <label class="small">Study (hrs)</label>
+                                    <input id="study" class="input" type="number" min="0" max="24" value="3">
+                                </div>
+                            </div>
+
+                            <div class="row" style="margin-top:8px">
+                                <div class="col">
+                                    <label class="small">Exercise (min)</label>
+                                    <input id="exercise" class="input" type="number" min="0" max="300" value="20">
+                                </div>
+                                <div class="col">
+                                    <label class="small">Stress (1-10)</label>
+                                    <input id="stress" class="input" type="number" min="0" max="10" value="3">
+                                </div>
+                            </div>
+
+                            <div style="margin-top:8px">
+                                <label class="small">Social</label>
+                                <select id="social" class="input">
+                <option value="1">Low</option><option value="2">Moderate</option><option value="3">High</option><option value="4">Very High</option>
+              </select>
+                            </div>
+
+                            <div style="display:flex;gap:8px;margin-top:10px">
+                                <button id="analyzeBtn" class="btn">Analyze & Save</button>
+                                <button id="breathingBtn" class="btn secondary">Breathing</button>
+                                <button id="meditateBtn" class="btn" style="background:#10b981">Meditate</button>
+                                <button id="quickLog" class="btn" style="background:#3b82f6">Quick Log</button>
+                            </div>
+
+                            <div id="moodResult" class="result"></div>
+                            <div id="badges" style="margin-top:8px"></div>
+                        </div>
+                    </section>
+
+                    <!-- STUDY -->
+                    <section class="page" id="page-study">
+                        <div class="card">
+                            <strong>Study Planner</strong>
+                            <div class="small" style="margin-top:6px">Generate a simple timetable</div>
+
+                            <div style="margin-top:8px">
+                                <label class="small">Subjects (comma separated)</label>
+                                <input id="subjects" class="input" placeholder="Math, Physics, English">
+                            </div>
+                            <div style="margin-top:8px">
+                                <label class="small">Hours per day</label>
+                                <input id="studyHours" class="input" type="number" value="4">
+                            </div>
+
+                            <div style="display:flex;gap:8px;margin-top:10px">
+                                <button id="generateTimetable" class="btn">Generate</button>
+                                <button id="clearTimetable" class="btn" style="background:#ef4444">Clear</button>
+                            </div>
+                            <div id="studyPlan" style="margin-top:10px" class="small"></div>
+                        </div>
+                    </section>
+
+                    <!-- HISTORY -->
+                    <section class="page" id="page-history">
+                        <div class="card">
+                            <strong>Mood History (30 days)</strong>
+                            <div class="small" style="margin-top:6px">Tap a day to edit entry inline</div>
+
+                            <div class="weekdays">
+                                <div class="weekday">Mon</div>
+                                <div class="weekday">Tue</div>
+                                <div class="weekday">Wed</div>
+                                <div class="weekday">Thu</div>
+                                <div class="weekday">Fri</div>
+                                <div class="weekday">Sat</div>
+                                <div class="weekday">Sun</div>
+                            </div>
+
+                            <div class="calendarGrid" id="calendarGrid"></div>
+
+                            <div style="margin-top:12px">
+                                <h4 style="margin:6px 0">Weekly Avg (Mon→Sun)</h4>
+                                <canvas id="weeklyChart" height="120"></canvas>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- INSIGHTS -->
+                    <section class="page" id="page-insights">
+                        <div class="card">
+                            <strong>Insights</strong>
+                            <div id="insightsContent" class="small" style="margin-top:8px">No insights yet.</div>
+                            <div style="margin-top:10px">
+                                <button id="exportBtn" class="btn">Export JSON</button>
+                                <button id="clearDataBtn" class="btn" style="background:#ef4444">Clear My Data</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- PROFILE -->
+                    <section class="page" id="page-profile">
+                        <div class="card">
+                            <strong>Profile</strong>
+                            <div class="profileRow" style="margin-top:8px">
+                                <div class="avatar" id="avatarInitial">U</div>
+                                <div>
+                                    <div id="displayName" style="font-weight:900">Guest</div>
+                                    <div class="small" id="displayUsername">@guest</div>
+                                </div>
+                            </div>
+
+                            <div style="margin-top:10px">
+                                <label class="small">Display name</label>
+                                <input id="editDisplay" class="input" placeholder="Your name">
+                            </div>
+
+                            <div style="display:flex;gap:8px;margin-top:10px">
+                                <button id="saveProfile" class="btn">Save</button>
+                                <button id="logoutBtn" class="btn" style="background:#ef4444">Logout</button>
+                            </div>
+
+                            <div style="margin-top:10px">
+                                <label class="small">Theme</label>
+                                <div style="display:flex;gap:8px;margin-top:6px">
+                                    <button id="lightBtn" class="btn">Light</button>
+                                    <button id="darkBtn" class="btn" style="background:#111827">Dark</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+            </div>
+
+            <!-- bottom nav -->
+            <div class="bottomNav">
+                <button id="prevBtn" class="btn">◀</button>
+                <button id="nextBtn" class="btn">▶</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUTH overlay (register -> login flow) -->
+    <div id="authOverlay" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:60">
+        <div style="width:420px;max-width:94%;background:rgba(255,255,255,0.95);padding:18px;border-radius:12px;box-shadow:0 30px 90px rgba(6,10,22,0.5)">
+            <div id="registerView">
+                <h3>Create account</h3>
+                <div class="small">Register to keep your data private on this device.</div>
+                <div style="margin-top:10px">
+                    <input id="regUser" class="input" placeholder="Username">
+                    <div style="position:relative;margin-top:8px">
+                        <input id="regPass" class="input" type="password" placeholder="Password">
+                        <button id="regEye" style="position:absolute;right:8px;top:8px;border:none;background:none;cursor:pointer">👁</button>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:10px">
+                        <button id="doRegister" class="btn">Register</button>
+                        <button id="showLogin" class="btn" style="background:#ef4444">Login</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loginView" style="display:none;margin-top:10px">
+                <h3>Login</h3>
+                <div class="small">Sign in</div>
+                <div style="margin-top:10px">
+                    <input id="loginUser" class="input" placeholder="Username">
+                    <div style="position:relative;margin-top:8px">
+                        <input id="loginPass" class="input" type="password" placeholder="Password">
+                        <button id="loginEye" style="position:absolute;right:8px;top:8px;border:none;background:none;cursor:pointer">👁</button>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:10px">
+                        <button id="doLogin" class="btn">Login</button>
+                        <button id="showRegister" class="btn" style="background:#ef4444">Register</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ----------------- Keys & helpers ----------------- */
+        const USERS_KEY = 'mc_users_v2';
+        const CURR_KEY = 'mc_current_v2';
+
+        function safeParse(s, fallback) {
+            try {
+                return JSON.parse(s || 'null') || fallback
+            } catch (e) {
+                return fallback
+            }
+        }
+
+        function readUsers() {
+            return safeParse(localStorage.getItem(USERS_KEY), {});
+        }
+
+        function writeUsers(u) {
+            localStorage.setItem(USERS_KEY, JSON.stringify(u));
+        }
+
+        function setCurrent(u) {
+            localStorage.setItem(CURR_KEY, u);
+        }
+
+        function getCurrent() {
+            return localStorage.getItem(CURR_KEY) || '';
+        }
+
+        function histKey(user) {
+            return 'mc_hist_' + user;
+        }
+
+        function settingsKey(user) {
+            return 'mc_set_' + user;
+        }
+
+        /* ----------------- DOM refs ----------------- */
+        const slider = document.getElementById('slider');
+        const pageIds = ['page-home', 'page-mood', 'page-study', 'page-history', 'page-insights', 'page-profile'];
+        let slideIndex = 0;
+
+        /* auth elements */
+        const authOverlay = document.getElementById('authOverlay');
+        const registerView = document.getElementById('registerView');
+        const loginView = document.getElementById('loginView');
+        const doRegister = document.getElementById('doRegister');
+        const showLoginBtn = document.getElementById('showLogin');
+        const showRegisterBtn = document.getElementById('showRegister');
+        const doLogin = document.getElementById('doLogin');
+        const regUser = document.getElementById('regUser');
+        const regPass = document.getElementById('regPass');
+        const regEye = document.getElementById('regEye');
+        const loginUser = document.getElementById('loginUser');
+        const loginPass = document.getElementById('loginPass');
+        const loginEye = document.getElementById('loginEye');
+
+        /* header/profile refs */
+        const userInfoSmall = document.getElementById('userInfoSmall');
+        const avatarInitial = document.getElementById('avatarInitial') || document.getElementById('avatarInitial');
+
+        /* theme / notif */
+        const themeToggle = document.getElementById('themeToggle');
+        const notifBtn = document.getElementById('notifBtn');
+
+        /* home */
+        const todayDateEl = document.getElementById('todayDate');
+        const todayMood = document.getElementById('todayMood');
+        const todayStress = document.getElementById('todayStress');
+        const waterAmount = document.getElementById('waterAmount');
+        const addWaterBtn = document.getElementById('addWater');
+        const weekAvgEl = document.getElementById('weekAvg');
+        const homeTrendCanvas = document.getElementById('homeTrend');
+
+        /* mood */
+        const sleepEl = document.getElementById('sleep');
+        const studyEl = document.getElementById('study');
+        const exerciseEl = document.getElementById('exercise');
+        const stressEl = document.getElementById('stress');
+        const socialEl = document.getElementById('social');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const breathingBtn = document.getElementById('breathingBtn');
+        const meditateBtn = document.getElementById('meditateBtn');
+        const quickLog = document.getElementById('quickLog');
+        const moodResult = document.getElementById('moodResult');
+        const badgesEl = document.getElementById('badges');
+
+        /* study */
+        const subjectsEl = document.getElementById('subjects');
+        const studyHoursEl = document.getElementById('studyHours');
+        const generateTimetable = document.getElementById('generateTimetable');
+        const clearTimetable = document.getElementById('clearTimetable');
+        const studyPlan = document.getElementById('studyPlan');
+
+        /* history */
+        const calendarGrid = document.getElementById('calendarGrid');
+        const weeklyChartCanvas = document.getElementById('weeklyChart');
+
+        /* insights/profile */
+        const insightsContent = document.getElementById('insightsContent');
+        const exportBtn = document.getElementById('exportBtn');
+        const clearDataBtn = document.getElementById('clearDataBtn');
+        const editDisplay = document.getElementById('editDisplay');
+        const saveProfile = document.getElementById('saveProfile');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const lightBtn = document.getElementById('lightBtn');
+        const darkBtn = document.getElementById('darkBtn');
+        const displayNameEl = document.getElementById('displayName');
+        const displayUsernameEl = document.getElementById('displayUsername');
+        const avatarEl = document.getElementById('avatarInitial');
+
+        /* nav & controls */
+        const navBtns = document.querySelectorAll('.navBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const menuToggle = document.getElementById('menuToggle');
+
+        /* charts */
+        let homeTrendChart = null;
+        let weeklyChart = null;
+
+        /* notification state */
+        let notifInterval = null;
+
+        /* --------------- Auth flow --------------- */
+        regEye.addEventListener('click', () => regPass.type = regPass.type === 'password' ? 'text' : 'password');
+        loginEye.addEventListener('click', () => loginPass.type = loginPass.type === 'password' ? 'text' : 'password');
+        showLoginBtn.addEventListener('click', () => {
+            registerView.style.display = 'none';
+            loginView.style.display = 'block';
+        });
+        showRegisterBtn.addEventListener('click', () => {
+            loginView.style.display = 'none';
+            registerView.style.display = 'block';
+        });
+
+        doRegister.addEventListener('click', () => {
+            const u = regUser.value.trim();
+            const p = regPass.value;
+            if (!u || !p) {
+                alert('Enter username & password');
+                return;
+            }
+            const users = readUsers();
+            if (users[u]) {
+                alert('User exists');
+                registerView.style.display = 'none';
+                loginView.style.display = 'block';
+                return;
+            }
+            users[u] = {
+                display: u,
+                created: Date.now()
+            };
+            writeUsers(users);
+            localStorage.setItem('pw_' + u, p);
+            alert('Registered. Please login.');
+            regUser.value = '';
+            regPass.value = '';
+            registerView.style.display = 'none';
+            loginView.style.display = 'block';
+        });
+
+        doLogin.addEventListener('click', () => {
+            const u = loginUser.value.trim();
+            const p = loginPass.value;
+            if (!u || !p) {
+                alert('Enter username & password');
+                return;
+            }
+            const users = readUsers();
+            if (!users[u]) {
+                alert('No such user');
+                return;
+            }
+            const pw = localStorage.getItem('pw_' + u) || '';
+            if (pw !== p) {
+                alert('Wrong password');
+                return;
+            }
+            setCurrent(u);
+            authOverlay.style.display = 'none';
+            initAfterLogin();
+        });
+
+        /* --------------- Initialize after login --------------- */
+        function initAfterLogin() {
+            const u = getCurrent();
+            if (!u) return;
+            userInfoSmall.textContent = u;
+            displayUsernameEl.textContent = '@' + u;
+            const users = readUsers();
+            const uinfo = users[u] || {};
+            displayNameEl.textContent = uinfo.display || u;
+            avatarEl.textContent = (uinfo.display || u).charAt(0).toUpperCase();
+            loadSettings();
+            renderDashboard();
+            renderCalendarAndWeekly();
+            generateInsights();
+            setupNotifications();
+        }
+
+        /* --------------- Theme & settings --------------- */
+        function loadSettings() {
+            const u = getCurrent();
+            if (!u) return;
+            const s = safeParse(localStorage.getItem(settingsKey(u)), {});
+            if (s.theme === 'dark') {
+                document.body.className = 'dark';
+            } else document.body.className = 'light';
+            document.getElementById('userInfoSmall').textContent = u;
+            // water default
+            if (s.water == null) s.water = 0;
+            localStorage.setItem(settingsKey(u), JSON.stringify(s));
+            updateWaterUI();
+        }
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const u = getCurrent();
+            if (!u) return;
+            const s = safeParse(localStorage.getItem(settingsKey(u)), {});
+            s.theme = (document.body.classList.contains('dark')) ? 'light' : 'dark';
+            document.body.className = s.theme === 'dark' ? 'dark' : 'light';
+            localStorage.setItem(settingsKey(u), JSON.stringify(s));
+        });
+
+        /* --------------- Navigation --------------- */
+        navBtns.forEach(b => b.addEventListener('click', () => goToPage(b.dataset.target)));
+        prevBtn.addEventListener('click', () => goToSlide(slideIndex - 1));
+        nextBtn.addEventListener('click', () => goToSlide(slideIndex + 1));
+        menuToggle.addEventListener('click', () => alert('Menu short: use icons to switch pages.'));
+
+        function goToPage(id) {
+            const idx = pageIds.indexOf(id);
+            if (idx >= 0) goToSlide(idx);
+        }
+
+        function goToSlide(i) {
+            slideIndex = Math.max(0, Math.min(i, pageIds.length - 1));
+            slider.style.transform = `translateX(-${slideIndex*100}%)`;
+            if (pageIds[slideIndex] === 'page-home') renderDashboard();
+            if (pageIds[slideIndex] === 'page-history') renderCalendarAndWeekly();
+            if (pageIds[slideIndex] === 'page-insights') generateInsights();
+            if (pageIds[slideIndex] === 'page-profile') renderProfile();
+        }
+
+        /* --------------- Dashboard / Home --------------- */
+        function renderDashboard() {
+            const u = getCurrent();
+            if (!u) return;
+            todayDateEl.textContent = new Date().toLocaleDateString();
+            const hist = safeParse(localStorage.getItem(histKey(u)), []);
+            // today's entry
+            const today = new Date().toDateString();
+            const todayEntry = hist.slice().reverse().find(h => new Date(h.ts).toDateString() === today);
+            todayMood.textContent = todayEntry ? (todayEntry.moodLabel || 'Logged') : '—';
+            todayStress.textContent = todayEntry ? (todayEntry.stress || '-') : '-';
+            // water
+            const s = safeParse(localStorage.getItem(settingsKey(u)), {});
+            waterAmount.textContent = s.water || 0;
+            // week avg last 7
+            const last7 = hist.slice(-7);
+            const wavg = last7.length ? (last7.reduce((a, b) => a + b.score, 0) / last7.length).toFixed(1) : '-';
+            weekAvgEl.textContent = wavg;
+            // trend chart
+            const labels = hist.map(h => (new Date(h.ts)).toLocaleDateString());
+            const data = hist.map(h => h.score);
+            const ctx = homeTrendCanvas.getContext('2d');
+            if (homeTrendChart) homeTrendChart.destroy();
+            homeTrendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Score',
+                        data,
+                        fill: true,
+                        tension: .3,
+                        backgroundColor: 'rgba(106,76,255,0.12)',
+                        borderColor: '#6a4cff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        /* --------------- Water tracker --------------- */
+        addWaterBtn.addEventListener('click', () => {
+            const u = getCurrent();
+            if (!u) return alert('Login required');
+            const s = safeParse(localStorage.getItem(settingsKey(u)), {});
+            s.water = (s.water || 0) + 1;
+            localStorage.setItem(settingsKey(u), JSON.stringify(s));
+            updateWaterUI();
+        });
+
+        function updateWaterUI() {
+            const u = getCurrent();
+            if (!u) return;
+            const s = safeParse(localStorage.getItem(settingsKey(u)), {});
+            waterAmount.textContent = s.water || 0;
+        }
+
+        /* --------------- Mood predictor --------------- */
+        analyzeBtn.addEventListener('click', () => {
+            const u = getCurrent();
+            if (!u) return alert('Login required');
+            const sleep = Number(sleepEl.value) || 0;
+            const study = Number(studyEl.value) || 0;
+            const exercise = Number(exerciseEl.value) || 0;
+            const stress = Number(stressEl.value) || 0;
+            const social = Number(socialEl.value) || 1;
+            let score = (stress / 2) + social;
+            if (sleep < 6) score += 1;
+            if (exercise < 20) score += 1;
+            if (study < 2) score += 1;
+            score = Math.round(Math.max(0, Math.min(10, score)));
+            let label = '';
+            let cls = '';
+            if (score <= 3) {
+                label = 'Low';
+                cls = 'low';
+            } else if (score <= 5) {
+                label = 'Moderate';
+                cls = 'med';
+            } else if (score <= 7) {
+                label = 'High';
+                cls = 'high';
+            } else {
+                label = 'Very High';
+                cls = 'very';
+            }
+            moodResult.style.display = 'block';
+            moodResult.className = 'result ' + cls;
+            moodResult.textContent = `${label} Risk — Score ${score}`;
+            // store entry
+            const key = histKey(u);
+            const hist = safeParse(localStorage.getItem(key), []);
+            hist.push({
+                ts: Date.now(),
+                sleep,
+                study,
+                exercise,
+                stress,
+                social,
+                score,
+                moodLabel: label
+            });
+            localStorage.setItem(key, JSON.stringify(hist.slice(-400)));
+            // badges
+            badgesEl.innerHTML = '';
+            if (sleep < 6) badgesEl.appendChild(makeBadge('Low sleep'));
+            if (exercise < 20) badgesEl.appendChild(makeBadge('Low exercise'));
+            if (stress >= 7) badgesEl.appendChild(makeBadge('High stress'));
+            renderDashboard();
+            renderCalendarAndWeekly();
+            generateInsights();
+        });
+
+        function makeBadge(txt) {
+            const s = document.createElement('span');
+            s.textContent = txt;
+            s.style.padding = '6px 8px';
+            s.style.marginRight = '6px';
+            s.style.borderRadius = '8px';
+            s.style.background = 'rgba(255,255,255,0.9)';
+            s.style.color = '#111';
+            s.style.fontWeight = '700';
+            return s;
+        }
+
+        /* quick log */
+        quickLog.addEventListener('click', () => {
+            const u = getCurrent();
+            if (!u) return alert('Login required');
+            const note = prompt('Quick mood note (happy, sad, etc.)') || '';
+            if (!note) return;
+            let score = 5;
+            if (/happy|good|great|😊|🙂/i.test(note)) score = 2;
+            if (/sad|down|😔/i.test(note)) score = 7;
+            if (/angry|mad|😡/i.test(note)) score = 8;
+            const key = histKey(u);
+            const hist = safeParse(localStorage.getItem(key), []);
+            hist.push({
+                ts: Date.now(),
+                sleep: 0,
+                study: 0,
+                exercise: 0,
+                stress: score,
+                social: 1,
+                score,
+                moodLabel: note
+            });
+            localStorage.setItem(key, JSON.stringify(hist.slice(-400)));
+            renderDashboard();
+            renderCalendarAndWeekly();
+            generateInsights();
+        });
+
+        /* breathing & meditation */
+        breathingBtn.addEventListener('click', () => alert('4-7-8 Breathing: inhale 4s, hold 7s, exhale 8s. Repeat 4 times.'));
+        meditateBtn.addEventListener('click', () => alert('Mini meditation: focus on breath for 1 minute.'));
+
+        function generateInsights() {
+            const u = getCurrent();
+            if (!u) return;
+            const hist = safeParse(localStorage.getItem(histKey(u)), []);
+            if (!hist.length) {
+                insightsContent.textContent = 'No data yet.';
+                return;
+            }
+            const last7 = hist.slice(-7);
+            const avg = (last7.reduce((a, b) => a + b.score, 0) / last7.length).toFixed(1);
+            const counts = {};
+            last7.forEach(h => counts[h.moodLabel] = (counts[h.moodLabel] || 0) + 1);
+            insightsContent.innerHTML = `<div>Last 7 days avg score: <strong>${avg}</strong></div><div style="margin-top:8px">Mood counts: ${JSON.stringify(counts)}</div>`;
+        }
+
+        /* --------------- Study planner --------------- */
+        generateTimetable.addEventListener('click', () => {
+            const subs = subjectsEl.value.split(',').map(s => s.trim()).filter(Boolean);
+            const hrs = Number(studyHoursEl.value) || 4;
+            if (!subs.length) return alert('Add subjects');
+            const per = Math.floor(hrs / subs.length);
+            let out = '';
+            subs.forEach(s => out += `<div style="font-weight:700">${s}:</div><div class="small">${per} hr(s)</div>`);
+            studyPlan.innerHTML = out;
+        });
+        clearTimetable.addEventListener('click', () => {
+            subjectsEl.value = '';
+            studyHoursEl.value = '4';
+            studyPlan.innerHTML = '';
+        });
+
+        /* --------------- Calendar & inline edit --------------- */
+        function renderCalendarAndWeekly() {
+            const u = getCurrent();
+            if (!u) return;
+            const hist = safeParse(localStorage.getItem(histKey(u)), []);
+            const map = {};
+            hist.forEach(h => map[new Date(h.ts).toDateString()] = h);
+            calendarGrid.innerHTML = '';
+            const today = new Date();
+            const dates = [];
+            for (let i = 29; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(today.getDate() - i);
+                dates.push(d);
+            }
+            dates.forEach(d => {
+                const key = d.toDateString();
+                const en = map[key];
+                const card = document.createElement('div');
+                card.className = 'dayCard';
+                const dayName = d.toLocaleDateString(undefined, {
+                    weekday: 'short'
+                });
+                const dateNum = d.getDate();
+                const moodText = en ? (en.moodLabel || en.score) : '-';
+                card.innerHTML = `<div style="font-weight:900">${dayName}</div><div style="font-size:13px;margin-top:8px">${moodText}</div><div class="dayDate">${dateNum}</div>`;
+                // edit icon
+                const editBtn = document.createElement('button');
+                editBtn.className = 'editIcon';
+                editBtn.innerHTML = '✏️';
+                editBtn.addEventListener('click', () => openInlineEdit(d, en));
+                card.appendChild(editBtn);
+                calendarGrid.appendChild(card);
+            });
+
+            // weekly bar
+            const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const sums = {
+                    Mon: 0,
+                    Tue: 0,
+                    Wed: 0,
+                    Thu: 0,
+                    Fri: 0,
+                    Sat: 0,
+                    Sun: 0
+                },
+                counts = {
+                    Mon: 0,
+                    Tue: 0,
+                    Wed: 0,
+                    Thu: 0,
+                    Fri: 0,
+                    Sat: 0,
+                    Sun: 0
+                };
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(today.getDate() - i);
+                const entry = map[d.toDateString()];
+                const day = d.toLocaleDateString(undefined, {
+                    weekday: 'short'
+                });
+                if (entry) {
+                    sums[day] += entry.score;
+                    counts[day]++;
+                }
+            }
+            const data = labels.map(l => counts[l] ? +(sums[l] / counts[l]).toFixed(2) : 0);
+            const ctx = weeklyChartCanvas.getContext('2d');
+            if (weeklyChart) weeklyChart.destroy();
+            weeklyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Avg',
+                        data,
+                        backgroundColor: labels.map(() => 'rgba(106,76,255,0.9)')
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function openInlineEdit(dateObj, existingEntry) {
+            const u = getCurrent();
+            if (!u) return alert('Login required');
+            const dayStr = dateObj.toDateString();
+            const promptMood = prompt('Edit mood label/score (e.g. Happy or 3):', existingEntry ? existingEntry.moodLabel || existingEntry.score : '');
+            if (promptMood === null) return;
+            const hist = safeParse(localStorage.getItem(histKey(u)), []);
+            // remove any entry for that day
+            const filtered = hist.filter(h => new Date(h.ts).toDateString() !== dayStr);
+            let score = 5,
+                moodLabel = promptMood;
+            const num = Number(promptMood);
+            if (!isNaN(num)) score = Math.round(Math.max(0, Math.min(10, num))), moodLabel = score <= 3 ? 'Low' : score <= 5 ? 'Moderate' : score <= 7 ? 'High' : 'Very High';
+            const newEntry = {
+                ts: new Date(dateObj).setHours(12, 0, 0, 0),
+                sleep: 0,
+                study: 0,
+                exercise: 0,
+                stress: score,
+                social: 1,
+                score,
+                moodLabel
+            };
+            filtered.push(newEntry);
+            localStorage.setItem(histKey(u), JSON.stringify(filtered.slice(-400)));
+            renderCalendarAndWeekly();
+            renderDashboard();
+            generateInsights();
+        }
+
+        /* --------------- Profile (inline edits) --------------- */
+        function renderProfile() {
+            const u = getCurrent();
+            if (!u) return;
+            const users = readUsers();
+            const uinfo = users[u] || {};
+            displayNameEl.textContent = uinfo.display || u;
+            displayUsernameEl.textContent = '@' + u;
+            avatarEl.textContent = (uinfo.display || u).charAt(0).toUpperCase();
+            editDisplay.value = uinfo.display || u;
+        }
+        saveProfile.addEventListener('click', () => {
+            const u = getCurrent();
+            if (!u) return;
+            const users = readUsers();
+            users[u] = users[u] || {};
+            users[u].display = editDisplay.value.trim() || u;
+            writeUsers(users);
+            renderProfile();
+            renderHeaderSmall();
+        });
+        logoutBtn.addEventListener('click', () => {
+            setCurrent('');
+            location.reload();
+        });
+
+        function renderHeaderSmall() {
+            const u = getCurrent();
+            userInfoSmall.textContent = u || 'Not logged';
+        }
+
+        /* --------------- Export & clear data --------------- */
+        exportBtn.addEventListener('click', () => {
+            const u = getCurrent();
+            if (!u) return alert('Login required');
+            const data = safeParse(localStorage.getItem(histKey(u)), []);
+            const blob = new Blob([JSON.stringify(data, null, 2)], {
+                type: 'application/json'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${u}_mindcare_history.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        });
+        clearDataBtn.addEventListener('click', () => {
+            const u = getCurrent();
+            if (!u) return;
+            if (!confirm('Clear all your data for this user?')) return;
+            localStorage.removeItem(histKey(u));
+            localStorage.removeItem(settingsKey(u));
+            alert('Cleared');
+            renderDashboard();
+            renderCalendarAndWeekly();
+            generateInsights();
+        });
+
+        /* --------------- Notifications --------------- */
+        notifBtn.addEventListener('click', async() => {
+            const u = getCurrent();
+            if (!u) return alert('Login required');
+            if (Notification && Notification.permission !== 'granted') {
+                const p = await Notification.requestPermission();
+                if (p !== 'granted') {
+                    alert('Permission denied');
+                    return;
+                }
+            }
+            // toggle using settings
+            const s = safeParse(localStorage.getItem(settingsKey(u)), {});
+            if (s.notif === 'on') {
+                s.notif = 'off';
+                clearInterval(notifInterval);
+                notifInterval = null;
+                alert('Reminders off');
+            } else {
+                s.notif = 'on';
+                localStorage.setItem(settingsKey(u), JSON.stringify(s));
+                startNotif(u);
+                alert('Reminders on');
+            }
+            localStorage.setItem(settingsKey(u), JSON.stringify(s));
+        });
+
+        function startNotif(u) {
+            clearInterval(notifInterval);
+            notifInterval = setInterval(() => {
+                if (Notification && Notification.permission === 'granted') new Notification('MindCare', {
+                    body: 'Time to check your mood or drink water!'
+                })
+            }, 1000 * 60 * 30);
+        }
+
+        function setupNotifications() {
+            const u = getCurrent();
+            if (!u) return;
+            const s = safeParse(localStorage.getItem(settingsKey(u)), {});
+            if (s.notif === 'on') {
+                if (Notification.permission === 'granted') startNotif(u);
+            }
+        }
+
+        /* --------------- Registration: auto show login if user exists on reload --------------- */
+        (function autoAuth() {
+            const curr = getCurrent();
+            if (curr) {
+                authOverlay.style.display = 'none';
+                initAfterLogin();
+            } else {
+                authOverlay.style.display = 'flex';
+                registerView.style.display = 'block';
+                loginView.style.display = 'none';
+            }
+        })();
+
+        /* --------------- Simple helpers --------------- */
+        function makeBadgeElement(txt) {
+            const s = document.createElement('span');
+            s.textContent = txt;
+            s.style.padding = '6px 8px';
+            s.style.marginRight = '6px';
+            s.style.borderRadius = '8px';
+            s.style.background = 'rgba(255,255,255,0.9)';
+            s.style.color = '#111';
+            s.style.fontWeight = '700';
+            return s;
+        }
+
+        function safeParseLocal(k, fallback) {
+            return safeParse(localStorage.getItem(k), fallback);
+        }
+
+        /* --------------- Weekly/calendar render initially (if logged in) --------------- */
+        function generateInsights() { /* defined above via same name for ordering */ }
+
+        /* --------------- Render header small on login --------------- */
+        function renderHeader() {
+            renderHeaderSmall();
+        }
+
+        /* --------------- utilities for user store --------------- */
+        function readUsers() {
+            return safeParse(localStorage.getItem(USERS_KEY), {});
+        }
+
+        function writeUsers(u) {
+            localStorage.setItem(USERS_KEY, JSON.stringify(u));
+        }
+
+        /* --------------- Profile theme buttons --------------- */
+        lightBtn.addEventListener('click', () => {
+            const u = getCurrent();
+            if (!u) return;
+            const s = safeParse(localStorage.getItem(settingsKey(u)), {});
+            s.theme = 'light';
+            localStorage.setItem(settingsKey(u), JSON.stringify(s));
+            document.body.className = 'light';
+        });
+        darkBtn.addEventListener('click', () => {
+            const u = getCurrent();
+            if (!u) return;
+            const s = safeParse(localStorage.getItem(settingsKey(u)), {});
+            s.theme = 'dark';
+            localStorage.setItem(settingsKey(u), JSON.stringify(s));
+            document.body.className = 'dark';
+        });
+
+        /* --------------- Helpers to set current user etc --------------- */
+        function setCurrent(u) {
+            localStorage.setItem(CURR_KEY, u);
+        }
+
+        function getCurrent() {
+            return localStorage.getItem(CURR_KEY) || '';
+        }
+
+        function settingsKey(u) {
+            return 'mc_set_' + u;
+        }
+
+        function histKey(u) {
+            return 'mc_hist_' + u;
+        }
+
+        /* --------------- Render profile on load --------------- */
+        function renderProfile() {
+            const u = getCurrent();
+            if (!u) return;
+            const users = readUsers();
+            const uinfo = users[u] || {};
+            displayNameEl.textContent = uinfo.display || u;
+            displayUsernameEl.textContent = '@' + u;
+            avatarEl.textContent = (uinfo.display || u).charAt(0).toUpperCase();
+            editDisplay.value = uinfo.display || u;
+        }
+
+        function renderDashboard() { /* defined earlier */ }
+
+        /* --------------- quick helpers --------------- */
+        function safeParse(s, fallback) {
+            try {
+                return JSON.parse(s || 'null') || fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        /* expose some functions for debugging */
+        window._mc = {
+            goToPage,
+            renderCalendarAndWeekly,
+            renderDashboard,
+            generateInsights
+        };
+
+        /* Ensure calendar/weekly display updates when storage changes (multi-tab) */
+        window.addEventListener('storage', () => {
+            if (getCurrent()) {
+                renderDashboard();
+                renderCalendarAndWeekly();
+                generateInsights();
+            }
+        });
+
+        /* small initial calls for charts if logged in */
+        if (getCurrent()) {
+            initAfterLogin();
+        }
+    </script>
+</body>
+
+</html>
